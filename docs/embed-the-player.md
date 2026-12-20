@@ -11,14 +11,14 @@ The OpenBeam Player SDK puts the OpenBeam Cloud player inside your own web app. 
 
 | File | Use |
 | --- | --- |
-| [openbeam-player-sdk-0.1.0.tgz](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0.tgz) | The npm package: server and browser modules, with TypeScript types |
-| [openbeam-player.min.js](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player.min.js) | The browser player alone, for a `<script>` tag |
-| [openbeam-player-sdk-0.1.0-examples.zip](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0-examples.zip) | A complete example app |
+| [openbeam-player-sdk-0.2.0.tgz](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0.tgz) | The npm package: server and browser modules, with TypeScript types |
+| [openbeam-player.min.js](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player.min.js) | The browser player alone, for a `<script>` tag |
+| [openbeam-player-sdk-0.2.0-examples.zip](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0-examples.zip) | A complete example app |
 
 Install the package:
 
 ```
-npm install https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0.tgz
+npm install https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0.tgz
 ```
 
 The source, the full reference and the changelog are on [GitHub](https://github.com/OpenBeamWorld/openbeam-player-sdk). The SDK is open source (Apache-2.0) and has no dependencies.
@@ -77,6 +77,8 @@ await client.endSession(session.sessionId)
 ```
 
 With a bundler, import it instead: `import { OpenBeamPlayer } from "openbeam-player-sdk/player"`.
+
+If your app handles controller input, use `OpenBeamPlayer.mount(stage, { playerUrl, passive: true })` for a preview. This requires a Cloud player with passive mode support. It disables simulator input and uses the same single viewer connection. Keep the player link private because it still carries the original session permissions. A passive viewer cannot launch a showcase or request fullscreen.
 
 The player reports these states:
 

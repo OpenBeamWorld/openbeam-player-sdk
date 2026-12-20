@@ -68,9 +68,60 @@ test("mount creates a permissive, referrer-free iframe", () => {
     const player = OpenBeamPlayer.mount(page.container, { playerUrl: PLAYER })
     assert.equal(page.appended[0], page.iframe)
     assert.equal(page.iframe.allow, PLAYER_IFRAME_ALLOW)
+    assert.equal(page.iframe.allowFullscreen, true)
+    assert.equal(new URL(page.iframe.src as string).searchParams.has("passive"), false)
     assert.equal(page.iframe.referrerPolicy, "no-referrer")
     assert.equal(new URL(page.iframe.src as string).searchParams.get("parentOrigin"), "https://app.example")
     assert.equal(player.state, "loading")
+})
+
+test("passive mount denies device access and input before iframe navigation", async () => {
+    const page = fakePage("https://cloud.openbeam.world")
+    let mounted = false
+    Object.defineProperty(page.iframe, "src", { set(value: string) {
+        const url = new URL(value)
+        assert.deepEqual(url.searchParams.getAll("passive"), ["1"])
+        assert.equal(url.hash, "#session=abc123")
+        assert.equal(url.searchParams.get("simulator"), "MuJoCo")
+        assert.equal(url.searchParams.get("parentOrigin"), "https://cloud.openbeam.world")
+        assert.equal(page.appended.length, 0)
+        assert.equal(page.iframe.inert, true)
+        assert.equal(page.iframe.tabIndex, -1)
+        assert.equal((page.iframe.style as CSSStyleDeclaration).pointerEvents, "none")
+        assert.equal(page.iframe.allowFullscreen, false)
+        assert.equal(page.iframe.referrerPolicy, "no-referrer")
+        const directives = String(page.iframe.allow).split("; ")
+        for (const feature of ["gamepad", "hid", "usb", "bluetooth", "serial", "microphone", "camera",
+            "display-capture", "fullscreen", "keyboard-lock", "pointer-lock", "autoplay", "xr-spatial-tracking",
+            "clipboard-read", "clipboard-write", "accelerometer", "gyroscope", "magnetometer"]) {
+            assert.ok(directives.includes(feature + " 'none'"), feature)
+        }
+        mounted = true
+    } })
+    page.iframe.focus = () => assert.fail("Passive viewers must not capture keyboard focus")
+    const player = OpenBeamPlayer.mount(page.container, {
+        playerUrl: PLAYER.replace("?", "?passive=0&"), passive: true, keyboardLock: true, className: "preview",
+    })
+    assert.equal(mounted, true)
+    player.focus()
+    await assert.rejects(player.requestFullscreen(), /disabled in passive mode/)
+    page.post({ type: "REQUEST_KEYBOARD_LOCK", requestId: "p1", keys: ["Escape"] })
+    assert.deepEqual(page.locked, [])
+    page.post({ source: "openbeam-player", type: "state", state: "playing", detail: "" })
+    assert.equal(player.state, "playing")
+    player.destroy()
+    assert.equal(page.listeners.size, 0)
+})
+
+test("a passive viewer cannot stage a scene through options or the player URL", () => {
+    const page = fakePage()
+    for (const options of [{ playerUrl: PLAYER, showcase: "off-road" },
+        { playerUrl: PLAYER.replace("?", "?showcase=off-road&") },
+        { playerUrl: PLAYER.replace("?", "?openbeamLaunch=1&") }]) {
+        assert.throws(() => OpenBeamPlayer.mount(page.container, { passive: true, ...options }), /cannot launch/)
+    }
+    assert.equal(page.appended.length, 0)
+    assert.equal(page.listeners.size, 0)
 })
 
 test("state, relaunch and latency messages reach listeners", () => {

@@ -1,6 +1,6 @@
 {
   "name": "openbeam-player-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Embed the OpenBeam Cloud player in your own app: start sessions from your server, mount the player in your page, follow its state.",
   "license": "Apache-2.0",
   "type": "module",

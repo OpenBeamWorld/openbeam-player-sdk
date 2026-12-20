@@ -18,14 +18,14 @@ No dependencies, TypeScript types included, Apache-2.0.
 
 | File | Use |
 | --- | --- |
-| [`openbeam-player-sdk-0.1.0.tgz`](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0.tgz) | The npm package (server and browser modules, types) |
-| [`openbeam-player.min.js`](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player.min.js) | The browser player alone, for a `<script>` tag (global `OpenBeam`) |
-| [`openbeam-player-sdk-0.1.0-examples.zip`](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0-examples.zip) | The quickstart app below |
+| [`openbeam-player-sdk-0.2.0.tgz`](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0.tgz) | The npm package (server and browser modules, types) |
+| [`openbeam-player.min.js`](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player.min.js) | The browser player alone, for a `<script>` tag (global `OpenBeam`) |
+| [`openbeam-player-sdk-0.2.0-examples.zip`](https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0-examples.zip) | The quickstart app below |
 
 Install the package straight from the release:
 
 ```sh
-npm install https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0.tgz
+npm install https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0.tgz
 ```
 
 ## How it fits together
@@ -133,11 +133,30 @@ The iframe fills its container; give the container a size.
 | `ended` | Over. `detail` says why |
 | `error` | Could not connect. `detail` says why |
 
+### Watch while another app handles the controls
+
+Use a passive viewer when the surrounding app reads a controller or records a
+demonstration. The hosting page keeps handling the controls.
+
+```js
+const preview = OpenBeamPlayer.mount(document.getElementById("preview"), {
+    playerUrl, passive: true, title: "Live simulation preview",
+})
+```
+
+The SDK sets the iframe's device restrictions before navigation and requests
+passive mode from the Cloud player. Use a player deployment that supports
+`?passive=1`. It skips simulator input and shows the stream without a click.
+The SDK ignores `focus()` and rejects fullscreen requests and showcase launches
+in this mode. The viewer still uses the session's single browser connection.
+Keep the player link private. It retains its original authority if someone
+opens the link separately. Start and stop recordings with the owning app.
+
 ### Player API
 
 | Member | |
 | --- | --- |
-| `OpenBeamPlayer.mount(container, options)` | Options: `playerUrl` (required), `showcase`, `keyboardLock` (default `true`), `title`, `className`, `playerOrigin` |
+| `OpenBeamPlayer.mount(container, options)` | Accepts `playerUrl` (required), `passive` (default `false`), `showcase`, `keyboardLock` (default `true`), `title`, `className`, `playerOrigin` |
 | `player.state`, `player.detail` | The last reported state and its text |
 | `player.on("state" \| "relaunch" \| "latency", handler)` | Subscribes; returns a function that unsubscribes |
 | `player.whenState(state, timeoutMs?)` | Resolves at that state; rejects if the session ends or fails first |

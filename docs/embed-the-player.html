@@ -4,14 +4,14 @@
 <table>
 <thead><tr><th>File</th><th>Use</th></tr></thead>
 <tbody>
-<tr><td><a href="https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0.tgz">openbeam-player-sdk-0.1.0.tgz</a></td><td>The npm package: server and browser modules, with TypeScript types</td></tr>
-<tr><td><a href="https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player.min.js">openbeam-player.min.js</a></td><td>The browser player alone, for a <code>&lt;script&gt;</code> tag</td></tr>
-<tr><td><a href="https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0-examples.zip">openbeam-player-sdk-0.1.0-examples.zip</a></td><td>A complete example app</td></tr>
+<tr><td><a href="https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0.tgz">openbeam-player-sdk-0.2.0.tgz</a></td><td>The npm package: server and browser modules, with TypeScript types</td></tr>
+<tr><td><a href="https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player.min.js">openbeam-player.min.js</a></td><td>The browser player alone, for a <code>&lt;script&gt;</code> tag</td></tr>
+<tr><td><a href="https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0-examples.zip">openbeam-player-sdk-0.2.0-examples.zip</a></td><td>A complete example app</td></tr>
 </tbody>
 </table>
 <!--kg-card-end: html-->
 <p>Install the package:</p>
-<pre><code>npm install https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.1.0/openbeam-player-sdk-0.1.0.tgz</code></pre>
+<pre><code>npm install https://github.com/OpenBeamWorld/openbeam-player-sdk/releases/download/v0.2.0/openbeam-player-sdk-0.2.0.tgz</code></pre>
 <p>The source, the full reference and the changelog are on <a href="https://github.com/OpenBeamWorld/openbeam-player-sdk">GitHub</a>. The SDK is open source (Apache-2.0) and has no dependencies.</p>
 <h2>How it works</h2>
 <ol><li>Your page asks <strong>your server</strong> to start a session.</li><li>Your server calls OpenBeam Cloud with an account's token and gets back a <strong>player link</strong>.</li><li>Your page hands the link to the SDK, which shows the player. Video, sound and input go straight between the browser and OpenBeam Cloud.</li></ol>
@@ -48,6 +48,7 @@ const session = await client.createSession({ width: 1280, height: 720, fps: 60 }
   player.on("state", ({ state, detail }) =&gt; console.log(state, detail))
 &lt;/script&gt;</code></pre>
 <p>With a bundler, import it instead: <code>import { OpenBeamPlayer } from "openbeam-player-sdk/player"</code>.</p>
+<p>If your app handles controller input, use <code>OpenBeamPlayer.mount(stage, { playerUrl, passive: true })</code> for a preview. This requires a Cloud player with passive mode support. It disables simulator input and uses the same single viewer connection. Keep the player link private because it still carries the original session permissions. A passive viewer cannot launch a showcase or request fullscreen.</p>
 <p>The player reports these states:</p>
 <!--kg-card-begin: html-->
 <table>

@@ -11,6 +11,14 @@ export const DEFAULT_PLAYER_ORIGIN = "https://cloud.openbeam.world"
 export const PLAYER_IFRAME_ALLOW =
     "autoplay; fullscreen; gamepad; pointer-lock; keyboard-lock; xr-spatial-tracking; clipboard-read; clipboard-write"
 
+// Same-origin frames can otherwise inherit access to a controller being used by
+// the recording app. Set these before navigation, including on same-origin embeds.
+const PASSIVE_IFRAME_ALLOW = [
+    "gamepad", "hid", "bluetooth", "serial", "usb", "camera", "microphone", "display-capture",
+    "accelerometer", "gyroscope", "magnetometer", "xr-spatial-tracking", "clipboard-read",
+    "clipboard-write", "pointer-lock", "keyboard-lock", "autoplay", "fullscreen",
+].map(feature => feature + " 'none'").join("; ")
+
 export type PlayerState =
     | "loading"         // the iframe has not reported yet
     | "connecting"
@@ -47,6 +55,8 @@ export type PlayerEvents = {
 export type MountOptions = {
     /** `playerUrl` from your server's `createSession()`. */
     playerUrl: string
+    /** Show the live stream without forwarding input. Requires a passive-capable player. */
+    passive?: boolean
     /** Stage a ready-made scene: the `showcase` id the session was created with. */
     showcase?: string
     /** Where the player is served from. Default: https://cloud.openbeam.world */
@@ -83,7 +93,7 @@ export function buildPlayerUrl(descriptor: SessionDescriptorLike, playerOrigin: 
  * it (so it reports state to that page only) and which scene to stage.
  */
 export function embedUrl(playerUrl: string, parentOrigin: string,
-    options: { showcase?: string, playerOrigin?: string, launchId?: string } = {}): string {
+    options: { showcase?: string, playerOrigin?: string, launchId?: string, passive?: boolean } = {}): string {
     const expected = new URL(options.playerOrigin ?? DEFAULT_PLAYER_ORIGIN).origin
     let url: URL
     try {
@@ -96,6 +106,12 @@ export function embedUrl(playerUrl: string, parentOrigin: string,
     }
     if (!new URLSearchParams(url.hash.slice(1)).get("session")) {
         throw new TypeError("playerUrl has no #session=… part; pass the playerUrl from createSession() unchanged")
+    }
+    if (options.passive) {
+        if (options.showcase || url.searchParams.has("showcase") || url.searchParams.has("openbeamLaunch")) {
+            throw new TypeError("A passive player cannot launch a showcase")
+        }
+        url.searchParams.set("passive", "1")
     }
     url.searchParams.set("parentOrigin", parentOrigin)
     if (options.showcase) {
@@ -111,6 +127,7 @@ export class OpenBeamPlayer {
     private current: StateEvent = { state: "loading", detail: "" }
     private readonly origin: string
     private readonly keyboardLock: boolean
+    private readonly passive: boolean
     private readonly handlers: { [K in keyof PlayerEvents]: Set<Handler<PlayerEvents[K]>> } = {
         state: new Set(), relaunch: new Set(), latency: new Set(),
     }
@@ -131,19 +148,27 @@ export class OpenBeamPlayer {
         if (!view) throw new TypeError("container is not in a window")
         this.view = view
         this.origin = new URL(options.playerOrigin ?? DEFAULT_PLAYER_ORIGIN).origin
-        this.keyboardLock = options.keyboardLock ?? true
-        const source = embedUrl(options.playerUrl, view.location.origin, { showcase: options.showcase, playerOrigin: this.origin })
+        this.passive = options.passive === true
+        this.keyboardLock = !this.passive && (options.keyboardLock ?? true)
+        const source = embedUrl(options.playerUrl, view.location.origin, {
+            showcase: options.showcase, playerOrigin: this.origin, passive: this.passive,
+        })
 
         const iframe = document.createElement("iframe")
         iframe.title = options.title ?? "OpenBeam player"
-        iframe.allow = PLAYER_IFRAME_ALLOW
-        iframe.allowFullscreen = true
+        iframe.allow = this.passive ? PASSIVE_IFRAME_ALLOW : PLAYER_IFRAME_ALLOW
+        iframe.allowFullscreen = !this.passive
         // The link carries the session credential: never send it as a referrer.
         iframe.referrerPolicy = "no-referrer"
         if (options.className) {
             iframe.className = options.className
         } else {
             iframe.style.cssText = "display:block;width:100%;height:100%;border:0;background:#000"
+        }
+        if (this.passive) {
+            iframe.inert = true
+            iframe.tabIndex = -1
+            iframe.style.pointerEvents = "none"
         }
         this.iframe = iframe
         view.addEventListener("message", this.onMessage)
@@ -184,13 +209,14 @@ export class OpenBeamPlayer {
         })
     }
 
-    /** Sends keyboard input to the player. */
+    /** Sends keyboard input to an interactive player. Ignored in passive mode. */
     focus(): void {
-        this.iframe.focus()
+        if (!this.passive) this.iframe.focus()
     }
 
     /** Call from a click or key handler. */
     requestFullscreen(): Promise<void> {
+        if (this.passive) return Promise.reject(new Error("Fullscreen is disabled in passive mode"))
         return this.iframe.requestFullscreen()
     }
 
